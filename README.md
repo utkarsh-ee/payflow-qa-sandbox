@@ -1,6 +1,11 @@
-# PayFlow Enterprise QA Sandbox: Technical and Testing Documentation
+# PayFlow Enterprise QA Sandbox
 
-PayFlow is a single-file FinTech dashboard (`index.html`) for practising test automation. It contains 10 working features and 10 deliberately seeded bugs. It is a sandbox, so do not deploy it with real data.
+**Live 24/7 Test Environment:** https://github.io
+
+**PayFlow** is a lightweight, single-page FinTech checkout and transaction management sandbox built specifically to benchmark end-to-end UI and API test automation frameworks.
+
+Designed to replicate real-world engineering challenges rather than basic static forms, the application simulates asynchronous API delays (`200ms–1200ms`), role-based access control (RBAC), open Shadow DOM web components, embedded `<iframe>` widgets, and 10 deliberately seeded production defects—including async race conditions, IEEE 754 floating-point precision leaks, stored XSS, and event listener memory leaks.
+****
 
 > The application and test suite have not been executed. Treat expected results as design intent until you run them.
 
