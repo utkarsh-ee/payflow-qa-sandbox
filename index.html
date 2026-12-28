@@ -1,15 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PayFlow Enterprise QA Sandbox</title>
 <style>
-:root{--ink:#14233b;--bg:#eef2f5;--card:#fff;--line:#cbd5df;--brand:#0b6e69;--bad:#a92d3f}
-*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--ink);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}header h1{font-size:18px;margin:0 auto 0 0}header a{color:#fff}
-main{max-width:1100px;margin:auto;padding:16px}section,.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px;overflow-x:auto}
-input,select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:4px;margin:2px}button{background:var(--brand);color:#fff;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}button.on{background:var(--ink);outline:2px solid #e3a21a}
-table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:7px;text-align:left}td.n{font-variant-numeric:tabular-nums}
-.sk{height:14px;background:var(--line);animation:p .8s infinite alternate}@keyframes p{to{opacity:.3}}
-.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center}.modal>div{width:min(360px,90vw)}[hidden]{display:none!important}
-#toasts{position:fixed;right:12px;bottom:12px}.toast{padding:10px 14px;background:var(--brand);color:#fff;margin-top:6px;border-radius:4px}.toast.error{background:var(--bad)}
-.spin{display:inline-block;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite}@keyframes r{to{transform:rotate(1turn)}}
+:root{color-scheme:light;--ink:#18181b;--mute:#71717a;--line:#e4e4e7;--bg:#fafafa;--a:#18181b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 24px;background:#fff;border-bottom:1px solid var(--line)}header h1{margin:0 auto 0 0;font-size:17px;font-weight:600}
+a{color:var(--ink);text-underline-offset:3px}h2,h3{font-weight:600;margin-top:0}
+main{max-width:1040px;margin:auto;padding:24px 16px}section,.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px;overflow-x:auto}
+input,select,button{font:inherit;margin:3px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+button{cursor:pointer}button:hover:enabled{background:#f4f4f5}button:disabled{opacity:.4;cursor:not-allowed}
+[data-testid=login-submit],[data-testid=pay-submit],button.on,button.on:hover:enabled{background:var(--a);border-color:var(--a);color:#fff}
+table{width:100%;border-collapse:collapse}th{font-size:12px;font-weight:500;color:var(--mute)}td,th{padding:12px 8px;text-align:left;border-bottom:1px solid var(--line)}td.n{font-variant-numeric:tabular-nums}
+.sk{height:12px;border-radius:6px;background:var(--line);animation:p .8s infinite alternate}@keyframes p{to{opacity:.3}}
+.modal{position:fixed;inset:0;z-index:2;background:#18181b59;display:grid;place-items:center}.modal>div{width:min(360px,90vw)}[hidden]{display:none!important}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:3}.toast{margin-top:6px;padding:10px 16px;border-radius:8px;background:var(--a);color:#fff}.toast.error{background:#b91c1c}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite}@keyframes r{to{transform:rotate(1turn)}}
 iframe{width:100%;height:150px;border:0}
 </style></head><body>
 <div id="login" data-testid="login-view"><section style="max-width:340px;margin:60px auto"><h2>Sign in to PayFlow</h2>
@@ -109,8 +113,8 @@ $('#idleBtn').onclick=()=>{let s=30;clearInterval(timer);$('#idle').hidden=false
 $('#extend').onclick=()=>{clearInterval(timer);$('#idle').hidden=true;toast('Session extended')};
 $('#expBtn').onclick=()=>{authToken=null};
 customElements.define('payflow-support-widget',class extends HTMLElement{connectedCallback(){const r=this.attachShadow({mode:'open'});
-r.innerHTML='<style>form{background:#fff;border:1px solid #cbd5df;padding:14px}input,button{font:inherit;padding:6px}</style><form><h3>Customer support</h3><input data-testid="ticket-input" aria-label="Ticket" placeholder="Describe the issue"> <button data-testid="ticket-submit">Submit ticket</button> <span data-testid="ticket-status" role="status"></span></form>';
+r.innerHTML='<style>form{background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:20px}h3{margin-top:0;font-weight:600}input,button{font:inherit;padding:7px 12px;border-radius:7px;border:1px solid #e4e4e7;background:#fff}button{cursor:pointer}</style><form><h3>Customer support</h3><input data-testid="ticket-input" aria-label="Ticket" placeholder="Describe the issue"> <button data-testid="ticket-submit">Submit ticket</button> <span data-testid="ticket-status" role="status"></span></form>';
 r.querySelector('form').onsubmit=e=>{e.preventDefault();const i=r.querySelector('input');if(!i.value.trim())return;audit('TICKET',i.value.trim());i.value='';r.querySelector('span').textContent='Ticket submitted'}}});
-$('#gst').srcdoc=`<body style="font:14px system-ui"><input data-testid="gst-base" type="number" min="0" step="0.01" placeholder="Base amount" aria-label="Base amount"><p>GST (18%): <b data-testid="gst-amount">0.00</b></p><p>Total: <b data-testid="gst-total">0.00</b></p><script>const q=n=>document.querySelector('[data-testid=gst-'+n+']');q('base').oninput=e=>{const b=+e.target.value;q('amount').textContent=(b*.18).toFixed(2);q('total').textContent=(b*1.18).toFixed(2)}<\/script>`;
+$('#gst').srcdoc=`<body style="font:14px system-ui;margin:0;color:#18181b"><input data-testid="gst-base" type="number" min="0" step="0.01" placeholder="Base amount" aria-label="Base amount"><p>GST (18%): <b data-testid="gst-amount">0.00</b></p><p>Total: <b data-testid="gst-total">0.00</b></p><script>const q=n=>document.querySelector('[data-testid=gst-'+n+']');q('base').oninput=e=>{const b=+e.target.value;q('amount').textContent=(b*.18).toFixed(2);q('total').textContent=(b*1.18).toFixed(2)}<\/script>`;
 addEventListener('hashchange',route);mark();route();
 </script></body></html>
