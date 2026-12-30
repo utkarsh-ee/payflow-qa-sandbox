@@ -109,7 +109,8 @@ Seed IDs are 101 to 106. Pages hold five rows, so 101 is alone on page 2.
 ## 🟩 6. Automated Test Suite
 
 The end-to-end Playwright + Pytest automation suite for this sandbox lives in a separate repository:
-**Automated Playwright + Pytest suite:** [[utkarsh-ee/payflow-e2e-tests](https://github.com](https://github.com/utkarsh-ee/payflow-e2e-tests.git))
+
+**Automated Playwright + Pytest suite:** [utkarsh-ee/payflow-e2e-tests](https://github.com/utkarsh-ee/payflow-e2e-tests)
 
 ## 🟦 7. Managing expected failures
 
