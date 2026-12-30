@@ -1,0 +1,13 @@
+{
+  "email":    [["testid","login-email"], ["css","#email"], ["placeholder","Email"]],
+  "password": [["testid","login-password"], ["css","#pass"], ["placeholder","Password"]],
+  "login":    [["testid","login-submit"], ["role","button","Sign in"]],
+  "merchant": [["testid","pay-merchant"], ["css","#merchant"], ["placeholder","Merchant"]],
+  "amount":   [["testid","pay-amount"], ["css","#amount"], ["placeholder","Amount"]],
+  "note":     [["testid","pay-note"], ["css","#note"], ["placeholder","Note"]],
+  "submit":   [["testid","pay-submit"], ["css","#submit"], ["role","button","Create Payment"]],
+  "search":   [["testid","search-input"], ["css","#q"], ["placeholder","Merchant or TXN ID"]],
+  "currency": [["testid","filter-currency"], ["css","#cur"]],
+  "toggle":   [["testid","currency-toggle"], ["css","#fx"]],
+  "export":   [["testid","export-csv"], ["css","#csv"], ["role","button","Export CSV"]]
+}

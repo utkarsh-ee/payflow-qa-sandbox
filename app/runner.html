@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PayFlow live test runner</title>
+<style>body{margin:0;padding:16px;background:#fff;color:#14201c;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}button,a{font:inherit;margin-right:12px}button{padding:6px 16px;cursor:pointer}
+iframe{width:100%;height:320px;border:1px solid #ccc;margin:12px 0}#bar{display:flex;height:18px;background:#eee}#bar i{display:block}.pass{color:#2f7d17}.bug{color:#b35c00}.fail{color:#c62828}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 90px 60px;gap:8px;align-items:center}.row b{height:6px;background:#1f6fd1;display:block}pre{max-height:220px;overflow:auto;background:#f5f7f6;padding:8px}</style></head><body>
+<h2>PayFlow live test runner</h2>
+<p>A JavaScript port that drives the app below in your browser. The official suite is Python Playwright: <a href="reports/report.html">latest pytest report</a><a href="reports/run.log">log</a></p>
+<button id="run">Run tests</button><button id="save" disabled>Download log</button><span id="sum"></span><div id="bar"></div>
+<iframe id="f" title="App under test"></iframe><div id="res"></div><pre id="log"></pre>
+<script>
+const $=s=>document.querySelector(s),F=$('#f'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let W,D,downloads=[],errors=[],lines=[];
+const log=m=>{lines.push(new Date().toISOString().slice(11,23)+' '+m);$('#log').textContent=lines.join('\n');$('#log').scrollTop=1e9};
+const id=t=>`[data-testid="${t}"]`,q=(s,r=D)=>r.querySelector(s),all=s=>[...D.querySelectorAll(s)];
+async function until(fn,msg,ms=4000){const end=Date.now()+ms;while(Date.now()<end){try{const v=fn();if(v)return v}catch(e){}await sleep(50)}throw new Error(typeof msg==='function'?msg():msg)}
+const get=t=>until(()=>q(id(t)),'Element not found: '+t);
+const click=async t=>(await get(t)).click();
+async function fill(t,v,root){const e=root?q(id(t),root):await get(t);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
+const text=(t,v)=>until(()=>q(id(t))?.textContent.trim()===v,()=>`${t}: expected "${v}", got "${q(id(t))?.textContent.trim()}"`);
+const has=(t,v)=>until(()=>q(id(t))?.textContent.includes(v),t+' should contain '+v);
+const see=t=>until(()=>q(id(t))?.getClientRects().length,t+' should be visible');
+const rows=()=>all('[data-testid^="tx-row-"]');
+function load(){return new Promise(r=>{F.onload=()=>{W=F.contentWindow;D=W.document;
+W.addEventListener('error',e=>errors.push(e.message));
+const real=W.HTMLAnchorElement.prototype.click;W.HTMLAnchorElement.prototype.click=function(){if(!this.download)return real.call(this);downloads.push({name:this.download,url:this.href,text:W.fetch(this.href).then(x=>x.text())})};r()};F.src='index.html?'+Date.now()})}
+async function login(role='admin'){await fill('login-email',role+'@payflow.io');await fill('login-password',role==='admin'?'Admin@123':'View@123');await click('login-submit');await get('tx-row-106')}
+async function pay(m,a,n=''){await fill('pay-merchant',m);await fill('pay-amount',a);await fill('pay-note',n);await click('pay-submit')}
+async function payWait(m,a,i,n){await pay(m,a,n);await get('tx-row-'+i)}
+const eq=(a,b,msg)=>{if(a!==b)throw new Error(`${msg}: expected ${b}, got ${a}`)};
+const smoke=[
+['F01 role based access',async()=>{await click('logout');await login('viewer');eq(q(id('pay-submit')).disabled,true,'submit disabled');eq(q(id('tx-delete-106')).disabled,true,'delete disabled')}],
+['F02 search',async()=>{await fill('search-input','zom');await until(()=>rows().length===1,'one row expected');await text('tx-merchant-106','Zomato')}],
+['F03 combined filters',async()=>{await fill('filter-currency','USD');await click('filter-status-Pending');await until(()=>rows().length===1&&q(id('tx-row-105')),'only TXN-105 expected')}],
+['F04 single payment',async()=>{await pay('Once Ltd','10');eq(q(id('pay-submit')).disabled,true,'submit disabled');await get('tx-row-107');eq(!!q(id('tx-row-108')),false,'duplicate row')}],
+['F05 currency toggle',async()=>{await click('currency-toggle');await text('tx-amount-106','$5.33')}],
+['F06 CSV export',async()=>{await click('export-csv');const d=await until(()=>downloads[0],'no download');eq(d.name,'transactions.csv','file name');eq((await d.text).includes('"Acme, ""Pro"" Supplies"'),true,'escaped quotes')}],
+['F07 idle timeout',async()=>{const real=W.setInterval.bind(W);W.setInterval=f=>real(f,20);await click('simulate-idle');await click('extend-session');await click('simulate-idle');await see('login-view')}],
+['F08 shadow DOM ticket',async()=>{const r=q('payflow-support-widget').shadowRoot;await fill('ticket-input','Card declined',r);q(id('ticket-submit'),r).click();await click('nav-audit');await has('audit-list','TICKET Card declined')}],
+['F09 iframe GST',async()=>{const g=q(id('gst-frame'));const d=await until(()=>g.contentDocument.querySelector(id('gst-base'))&&g.contentDocument,'iframe not ready');await fill('gst-base','1000',d);await until(()=>q(id('gst-amount'),d).textContent==='180.00'&&q(id('gst-total'),d).textContent==='1180.00','GST totals wrong')}],
+['F10 audit trail',async()=>{await payWait('Audit Co','5',107);await click('tx-link-107');await click('refund-btn');await until(()=>W.location.hash==='#audit','no redirect');for(const a of['LOGIN','CREATE_TX','REFUND'])await has('audit-list',a)}]];
+const bugs=[
+['BUG-01 status filter race',async()=>{await click('filter-status-Completed');await click('filter-status-Failed');await sleep(1800);eq(all('[data-testid^="tx-status-"]').every(e=>e.textContent.trim()==='Failed'),true,'only Failed rows')}],
+['BUG-02 float precision',async()=>{for(const[n,a,i]of[['A','0.10',107],['B','0.20',108]]){await payWait(n,a,i);await click('tx-select-'+i)}await text('selected-total','₹0.30')}],
+['BUG-03 promo stacking',async()=>{await fill('pay-amount','100');await fill('promo-input','FINTECH20');await click('promo-apply');await click('promo-apply');await text('pay-total','80.00')}],
+['BUG-04 UTC date filter',async()=>{await fill('date-filter','2026-12-15');await sleep(1600);await see('tx-row-103')}],
+['BUG-05 stale route cache',async()=>{W.location.hash='#tx/101';await click('refund-btn');await until(()=>W.location.hash==='#audit','no redirect');W.history.back();await text('detail-status','Refunded')}],
+['BUG-06 HTML injection',async()=>{const p='<img src=x data-xss="true">';await payWait('XSS','1',107,p);await click('tx-link-107');await text('tx-note',p)}],
+['BUG-07 orphan page',async()=>{await click('page-next');await click('tx-delete-101');await sleep(2500);await text('page-info','Page 1 of 1')}],
+['BUG-08 silent 401',async()=>{await click('simulate-401');await pay('Expired','10');await see('login-view')}],
+['BUG-09 blank merchant',async()=>{await pay('     ','10');await text('toast-error','Merchant required')}],
+['BUG-10 listener leak',async()=>{for(let i=0;i<2;i++){await click('tx-view-106');await click('modal-close')}await click('tx-view-106');await click('download-receipt');await sleep(500);eq(downloads.length,1,'files downloaded')}]];
+$('#run').onclick=async()=>{
+ $('#run').disabled=true;$('#save').disabled=true;lines=[];$('#res').textContent='';$('#bar').textContent='';
+ const saved=localStorage.getItem('payflow'),tests=[...smoke.map(t=>[...t,false]),...bugs.map(t=>[...t,true])],n={pass:0,bug:0,fail:0};
+ for(const[name,fn,isBug]of tests){
+  localStorage.removeItem('payflow');downloads=[];errors=[];log('RUN  '+name);const t0=performance.now();let err;
+  try{await load();await login();await fn();if(errors.length)throw new Error(errors[0])}catch(e){err=e}
+  const s=((performance.now()-t0)/1000).toFixed(1),kind=isBug?(err?'bug':'fail'):(err?'fail':'pass');
+  const label={pass:'PASSED',bug:'XFAIL',fail:isBug?'XPASS':'FAILED'}[kind];n[kind]++;log(label+' '+name+(err?' | '+err.message:''));
+  const row=document.createElement('div');row.className='row '+kind;row.innerHTML=`<span></span><span>${label}</span><span>${s}s<b style="width:${Math.min(100,s*20)}%"></b></span>`;row.firstChild.textContent=name;$('#res').append(row);
+  $('#sum').textContent=`${n.pass} passed, ${n.bug} expected failures, ${n.fail} unexpected`;
+  $('#bar').innerHTML=[['pass','#3d8f1f'],['bug','#d06a12'],['fail','#c62828']].map(([k,c])=>`<i style="width:${n[k]/tests.length*100}%;background:${c}"></i>`).join('');
+ }
+ saved===null?localStorage.removeItem('payflow'):localStorage.setItem('payflow',saved);await load();
+ $('#run').disabled=false;$('#save').disabled=false;
+};
+$('#save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')]));a.download='run.log';a.click()};
+F.src='index.html';
+</script></body></html>
